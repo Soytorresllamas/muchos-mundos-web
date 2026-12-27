@@ -1,0 +1,209 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const icon=id=>'<svg aria-hidden="true" class="ico"><use href="#'+id+'"/></svg>';
+const root=document.documentElement;
+const community=root.dataset.community||'';
+const account=community+'/cuenta';
+const books=[
+ ['Solarpunk','Un manifiesto solarpunk','ReDes','Imaginar un barrio donde la tecnología, el cuidado de la naturaleza y la vida en común se piensan juntos.','https://re-des.org/un-manifiesto-solarpunk-espanol/'],
+ ['Anarquismo','El apoyo mutuo','Piotr Kropotkin','Leemos el capítulo VII para conversar sobre las formas de cooperación que encontramos en una calle o en un oficio.','https://es.anarchistlibraries.net/library/piotr-kropotkin-el-apoyo-mutuo'],
+ ['Budismo','Cómo escuchar en plena conciencia','Thich Nhat Hanh · Plum Village','Un ejercicio para escuchar a otra persona y reconocer el impulso de responder mientras todavía está hablando.','https://plumvillage.org/es/articles-es/como-escuchar-en-plena-conciencia'],
+ ['Zapatismo','La nueva estructura de la autonomía zapatista','EZLN','Un texto de 2023 sobre la manera en que las comunidades zapatistas describen su propia organización en Chiapas.','https://enlacezapatista.ezln.org.mx/2023/11/12/novena-parte-la-nueva-estructura-de-la-autonomia-zapatista/'],
+ ['Apoyo mutuo','La huerta distribuida','Vecinas y vecinos de Santa María la Ribera · Casa Gallina','En la Ciudad de México, un grupo de vecinos compartió semillas y cuidados desde sus propias casas. Para empezar, sugerimos las páginas 10 y 11.','https://casagallina.org.mx/publicacion/la-huerta-distribuida-experiencias-de-agricultura-urbana-compartida/13/download']
+];
+const months=['La ciudad que cabe en una maceta','El cansancio de quien cuida','El derecho a decidir'];
+const sessions=Object.create(null);
+let program=[],ready=false;
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+function when(e){
+ if(e.state==='cancelled')return 'Sesión cancelada';
+ if(!e.start)return 'Fecha por confirmar';
+ return new Date(e.start+'-06:00').toLocaleString('es-MX',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Mexico_City'})+' CDMX'
+}
+async function programData(){
+ $('#cycle-description').textContent='Cargando encuentros…';
+ try{
+  const res=await fetch(community+'/api/comunidad?catalogo=1',{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok)throw Error();
+  const {events,hosts}=await res.json();program=events;
+  for(const e of program)sessions[e.id-1]=e;
+  $('#anfitrion .host-list').innerHTML=hosts.map(h=>{
+   const portrait=h.portrait?'<img class="host-portrait" src="'+esc(h.portrait.replace(/^\//,''))+'" width="768" height="768" loading="lazy" alt="Retrato ilustrado de '+esc(h.name)+'">':'';
+   return '<article'+(portrait?' class="with-portrait"':'')+'>'+portrait+'<div><h3>'+esc(h.name)+'</h3><p>'+esc(h.bio)+'</p></div></article>'
+  }).join('');
+  $('#anfitrion').hidden=!hosts.length;
+  saved=new Set([...saved].filter(n=>sessions[n]));ready=true;updateList();
+  if(panel.open&&fromAgenda)viewAgenda();
+ }catch{
+  $('#cycle-description').innerHTML='No pudimos cargar el programa. <button class="retry">Volver a intentar</button>';
+  $('.retry').onclick=programData;
+  if(community){
+   const link=document.createElement('a');
+   link.href=community+'/#encuentros';
+   link.className='under';
+   link.textContent='Consultar el programa en Muchos Mundos';
+   $('#cycle-description').append(' · ',link);
+  }
+ }
+}
+let month=0,fromAgenda=false,active=null,opener=null,topMenu=$('#nav'),toggle=$('#hamburger');
+const storeName='muchos-mundos-agenda-v1';
+let persistent=true, saved=new Set();
+try{saved=new Set(JSON.parse(localStorage.getItem(storeName)||'[]').filter(n=>Number.isInteger(n)&&n>=0))}catch{persistent=false}
+const span=n=>sessions[n].minutes===120?'2 horas':sessions[n].minutes+' min';
+const pict=n=>'<div class="art-frame"><div class="print p'+(n%3)+'" aria-hidden="true"></div></div>';
+const panel=$('#panel'),body=$('#panel-body');
+function stars(){
+ let s=110;function rand(){s=(s*16807)%2147483647;return s/2147483647}
+ for(let n=0;n<95;n++){
+  const star=document.createElement('i'),large=n%17===0;
+  const size=large?8+rand()*9:.75+rand()*1.8;
+  star.style.cssText='width:'+size+'px;height:'+size+'px;top:'+(14+rand()*83)+'%;left:'+(large?40+rand()*20:rand()*65)+'%;opacity:'+(large?1:.22+rand()*.55)+';animation-delay:-'+rand()*6+'s';
+  if(large)star.className='spark';
+  $('.sky').append(star);
+ }
+}
+function topics(){
+ const separator='<svg class="b-only" aria-hidden="true" viewBox="0 0 34 34"><use href="#flower"/></svg><svg class="d-only" aria-hidden="true" viewBox="0 0 36 36"><use href="#twinkle"/></svg>';
+ $('#temas').innerHTML=books.map((r,i)=>'<a href="#tema-'+i+'" data-topic="'+i+'">'+r[0]+'</a>').join(separator);
+ const third=$$('#temas a')[2];
+ third.nextElementSibling.classList.add('hide-phone');third.nextElementSibling.nextElementSibling.classList.add('hide-phone');
+ third.insertAdjacentHTML('afterend','<span class="break"></span>');
+ $('#reading-list').innerHTML=books.map((b,n)=>'<details id="tema-'+n+'"><summary>'+b[0]+'</summary><p><strong>'+b[1]+'</strong> · '+b[2]+'</p><p>'+b[3]+'</p><a class="under" href="'+b[4]+'" target="_blank" rel="noopener noreferrer">Abrir lectura'+(n===4?' en PDF':'')+icon('diagonal')+'</a></details>').join('');
+}
+function updateList(){
+ $$('#encuentros [data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===month));
+ if(!ready)return;
+ const rows=program.filter(e=>e.month===month+1);
+ $('#cycle-description').textContent=months[month]+(rows.some(e=>e.start)?' · Hora de Ciudad de México':' · Fechas por confirmar');
+ $('#program-list').innerHTML=rows.map(e=>{
+ const n=e.id-1;
+ return '<article class="event">'+(month===0?pict(n):'<span class="theme-word">'+books[e.topic][0]+'</span>')+'<div class="middle"><div class="meta"><span>'+esc(e.medium)+'</span><span>'+span(n)+'</span><span data-mark="'+n+'"></span></div><h3><button class="read" data-see="'+n+'" aria-haspopup="dialog">'+esc(e.title)+'</button></h3><p>'+esc(e.summary)+'</p>'+(e.start||e.state==='cancelled'?'<p class="date">'+when(e)+(e.available?' · Reservar lugar':'')+'</p>':'')+'</div>'+icon('diagonal')+'</article>'
+ }).join('')||'<p>Pronto publicaremos los encuentros de este mes.</p>';
+ updateCount();
+}
+function updateCount(){
+ $('#count').hidden=!saved.size;$('#count').textContent=saved.size;
+ $$('[data-mark]').forEach(m=>{m.hidden=!saved.has(+m.dataset.mark);m.innerHTML=icon('save')})
+}
+function persist(){
+ try{localStorage.setItem(storeName,JSON.stringify([...saved]));persistent=true}catch{persistent=false}
+ updateCount()
+}
+function show(html,back=false){
+ body.innerHTML=html;$('#back').hidden=!back;
+ if(!panel.open){opener=document.activeElement;panel.showModal()}
+ $('#dismiss').focus({preventScroll:true});panel.scrollTop=0;
+}
+function viewAgenda(){
+ active=null;fromAgenda=true;
+ const choices=[...saved].filter(n=>sessions[n]).sort((a,b)=>a-b).map(n=>'<button data-see="'+n+'" class="saved-item">'+esc(sessions[n].title)+icon('arrow')+'</button>').join('');
+ const note=persistent?(community?'Guardados en este navegador para la portada de GitHub Pages.':'Guardados en este navegador.'):'Guardados hasta que cierres esta página.';
+ show('<h2 id="panel-title">Mi agenda</h2>'+(saved.size?'<p>'+note+' Revisa tus reservas en <a class="under" href="'+account+'">Mi cuenta</a>.</p>'+choices:'<p>Aquí aparecerán los encuentros que guardes. Abre una ficha y elige «Guardar en mi agenda».</p>')+'<a class="ts-button" data-jump href="#encuentros">Ver encuentros '+icon('arrow')+'</a>');
+}
+function showEvent(n){
+ const e=sessions[n];if(!e)return;
+ active=n;
+ const reserve=e.available?'<a class="ts-button" href="'+account+'?evento='+e.id+'">Reservar lugar '+icon('arrow')+'</a>':'';
+ const detail=e.available?(e.remaining===null?'Inscripción abierta.':e.remaining+' lugares disponibles.'):e.state==='cancelled'?'':e.remaining===0?'Cupo completo.':e.state==='planned'?'Estamos preparando esta sesión.':'Inscripciones cerradas.';
+ show((n<3?pict(n):'')+'<h2 id="panel-title">'+esc(e.title)+'</h2><div class="modal-meta">'+esc(e.medium)+' · '+span(n)+' · Mes '+e.month+'</div><p>'+esc(e.description)+'</p><p><strong>'+when(e)+'</strong>'+(e.place?' · '+esc(e.place):'')+(e.facilitator?'<br>Facilita '+esc(e.facilitator):'')+'</p><p class="note">'+detail+' Guardar en mi agenda añade un favorito en este navegador.</p>'+reserve+' <button class="ts-button" id="remember"></button><br><a href="#tema-'+e.topic+'" class="under" data-topic="'+e.topic+'">Lectura relacionada '+icon('down')+'</a><p role="status" class="note" id="confirmation"></p>',fromAgenda);
+ refreshSave();
+}
+function refreshSave(){
+ const inList=saved.has(active);
+ $('#remember').innerHTML=icon('save')+(inList?'Quitar de mi agenda':'Guardar en mi agenda');
+ $('#remember').setAttribute('aria-pressed',inList);
+}
+const themePicker=$('.theme-tools'),compactHeader=matchMedia('(max-width: 500px)');
+function moveThemePicker(){
+ if(compactHeader.matches)topMenu.append(themePicker);
+ else document.querySelector('footer').after(themePicker);
+}
+compactHeader.addEventListener('change',moveThemePicker);
+moveThemePicker();
+function menu(open){
+ topMenu.classList.toggle('open',open);
+ toggle.setAttribute('aria-expanded',open);toggle.setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');
+ toggle.firstChild.firstChild.setAttribute('href',open?'#cross':'#start');
+}
+function setTheme(val,keepPlace=false){
+ const pos=keepPlace?$$('main>section, #temas, footer').find(x=>x.getBoundingClientRect().bottom>0):null;
+ const fraction=pos?pos.getBoundingClientRect().top/pos.offsetHeight:0;
+ root.dataset.theme=val;
+ if(keepPlace)try{
+  const dest=new URL(location.href);dest.searchParams.set('estilo',val);
+  history.replaceState(null,'',dest)
+ }catch{}
+ try{sessionStorage.setItem('mm-estilo',val)}catch{}
+ document.title='Muchos Mundos · '+(val==='b'?'Imprenta vecinal':'Constelaciones');
+ $$('[data-choose]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.choose===val));
+ $('.cover').className='cover ts-'+(val==='d'?'threshold':'manifest');
+ if(pos){
+    const restore=()=>window.scrollBy({top:pos.getBoundingClientRect().top-fraction*pos.offsetHeight,behavior:'instant'});
+    restore();document.fonts.ready.then(restore);
+    $('#announce').textContent=document.title;
+  }
+}
+document.addEventListener('click',ev=>{
+ const el=ev.target.closest('a,button');
+ if(!ev.target.closest('#hamburger')&&topMenu.classList.contains('open'))menu(false);
+ if(!el)return;
+ if(el===toggle){menu(!topMenu.classList.contains('open'));return}
+ const d=el.dataset;
+ if(d.choose)setTheme(d.choose,true);
+ if('month' in d){month=+d.month;updateList()}
+ if(el.id==='agenda'||el.id==='back')viewAgenda();
+ if('see' in d){fromAgenda=panel.open;showEvent(+d.see)}
+ if(el.id==='remember'){
+  const add=!saved.has(active);
+  if(add)saved.add(active);else saved.delete(active);
+  persist();refreshSave();
+  $('#confirmation').textContent=add?(persistent?'Guardado en este navegador.':'Guardado hasta que cierres la página.'):'El encuentro se quitó de tu agenda.'
+ }
+ if(el.id==='dismiss'||'jump' in d)panel.close();
+ if('topic' in d){
+  const t=$('#tema-'+d.topic);
+  if(panel.open)panel.close();
+  t.open=true;t.querySelector('summary').focus({preventScroll:true})
+ }
+});
+panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}});
+panel.addEventListener('close',()=>{if(opener&&opener.isConnected&&document.activeElement===document.body)opener.focus({preventScroll:true})});
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='Escape'&&topMenu.classList.contains('open')){menu(false);toggle.focus()}
+ if(!document.querySelector('dialog[open]')&&!ev.altKey&&!ev.metaKey&&!ev.ctrlKey&&['b','d'].includes(ev.key.toLowerCase())&&!root.hasAttribute('data-clean'))setTheme(ev.key.toLowerCase(),true);
+});
+document.addEventListener('focusin',e=>{if(!e.target.closest('.site-head'))menu(false)});
+window.addEventListener('storage',ev=>{if(ev.key===storeName){try{saved=new Set(JSON.parse(ev.newValue||'[]').filter(n=>Number.isInteger(n)&&sessions[n]));updateCount();if(panel.open){if(active===null)viewAgenda();else refreshSave()}}catch{}}});
+stars();topics();programData();setTheme(root.dataset.theme);
+if(/^#tema-[0-4]$/.test(location.hash))$(location.hash).open=true;
+
+;// The type comparison is opt-in via ?tipo=archivo, ?tipo=oswald or ?tipo=fraunces.
+(() => {
+ const group=document.createElement('aside');
+ const choices={archivo:'Archivo Black',oswald:'Oswald',fraunces:'Fraunces'};
+ group.className='type-tools';group.setAttribute('aria-label','Comparar tipografías de Imprenta vecinal');
+ group.innerHTML=Object.entries(choices).map(([k,v])=>'<button data-face="'+k+'">'+v+'</button>').join('')+'<button class="hide-type" aria-label="Cerrar comparador"><svg class="ico"><use href="#cross"/></svg></button>';
+ document.body.append(group);
+ group.hidden=!new URLSearchParams(location.search).has('tipo');
+ const mark=()=>group.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===root.dataset.tipo));
+ mark();
+ function selectType(face){
+  const anchor=[...document.querySelectorAll('main h2,.event,.readings details,main section,footer')].filter(e=>e.getBoundingClientRect().bottom>0).sort((a,b)=>Math.abs(a.getBoundingClientRect().top)-Math.abs(b.getBoundingClientRect().top))[0];
+  const y=anchor?.getBoundingClientRect().top;
+  root.dataset.tipo=face;mark();
+  const url=new URL(location.href);url.searchParams.set('tipo',face);url.searchParams.set('estilo','b');
+  try{sessionStorage.setItem('mm-tipo',face);history.replaceState(null,'',url)}catch{}
+  const restore=()=>{if(anchor&&scrollY>5)window.scrollBy({top:anchor.getBoundingClientRect().top-y,behavior:'instant'})};
+  restore();document.fonts.ready.then(restore);
+  $('#announce').textContent='Tipografía de títulos · '+choices[face];
+ }
+ group.addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button)return;
+  if(button.dataset.face)selectType(button.dataset.face);
+  else group.hidden=true;
+ });
+ document.addEventListener('keydown',ev=>{
+  if(ev.altKey||ev.metaKey||ev.ctrlKey||document.querySelector('dialog[open]')||root.hasAttribute('data-clean')||root.dataset.theme!=='b')return;
+  if(ev.key.toLowerCase()==='t'){group.hidden=!group.hidden;if(!group.hidden)group.querySelector('[aria-pressed=true]').focus()}
+ });
+})();

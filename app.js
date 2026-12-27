@@ -17,7 +17,8 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 function when(e){
  if(e.state==='cancelled')return 'Sesión cancelada';
  if(!e.start)return 'Fecha por confirmar';
- return new Date(e.start+'-06:00').toLocaleString('es-MX',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Mexico_City'})+' CDMX'
+ const day=new Date(e.start+'-06:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'America/Mexico_City'});
+ return day+' · '+esc(e.start.slice(11,16))+' CDMX';
 }
 async function programData(){
  $('#cycle-description').textContent='Cargando encuentros…';
@@ -109,7 +110,9 @@ function show(html,back=false){
 }
 function viewAgenda(){
  active=null;fromAgenda=true;
- const choices=[...saved].filter(n=>sessions[n]).sort((a,b)=>a-b).map(n=>'<button data-see="'+n+'" class="saved-item">'+esc(sessions[n].title)+icon('arrow')+'</button>').join('');
+ const choices=[...saved].filter(n=>sessions[n]).sort((a,b)=>
+  (sessions[a].start||'9999-12-31T23:59').localeCompare(sessions[b].start||'9999-12-31T23:59')||a-b
+ ).map(n=>'<button data-see="'+n+'" class="saved-item"><span>'+esc(sessions[n].title)+'<small>'+when(sessions[n])+'</small></span>'+icon('arrow')+'</button>').join('');
  const note=persistent?(community?'Guardados en este navegador para la portada de GitHub Pages.':'Guardados en este navegador.'):'Guardados hasta que cierres esta página.';
  show('<h2 id="panel-title">Mi agenda</h2>'+(saved.size?'<p>'+note+' Revisa tus reservas en <a class="under" href="'+account+'">Mi cuenta</a>.</p>'+choices:'<p>Aquí aparecerán los encuentros que guardes. Abre una ficha y elige «Guardar en mi agenda».</p>')+'<a class="ts-button" data-jump href="#encuentros">Ver encuentros '+icon('arrow')+'</a>');
 }

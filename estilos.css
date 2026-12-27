@@ -165,6 +165,8 @@ dialog p{font-size:17px;margin:.85em 0}
 dialog .ts-button{margin-top:.8em;font-size:16px;gap:.75em}
 dialog .note{color:var(--sub);font-size:.92rem}
 dialog .saved-item{border-bottom:1px solid var(--stroke);padding:1rem 0;display:flex;gap:1rem;justify-content:space-between;align-items:center;width:100%;font-weight:650}
+dialog .saved-item small{display:block;color:var(--sub);margin-top:.28rem;font-size:.87rem;font-weight:460}
+dialog .saved-item .ico{flex:none}
 dialog .saved-item:hover{text-decoration:underline}
 @media(min-width:1900px){
  .hero-copy .context{max-width:670px}

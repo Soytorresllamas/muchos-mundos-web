@@ -1,8 +1,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const icon=id=>'<svg aria-hidden="true" class="ico"><use href="#'+id+'"/></svg>';
 const root=document.documentElement;
-const community=root.dataset.community||'';
-const account=community+'/cuenta';
+let community=root.dataset.community||'';
+let account=community+'/cuenta';
 const books=[
  ['Solarpunk','Un manifiesto solarpunk','ReDes','Imaginar un barrio donde la tecnología, el cuidado de la naturaleza y la vida en común se piensan juntos.','https://re-des.org/un-manifiesto-solarpunk-espanol/'],
  ['Anarquismo','El apoyo mutuo','Piotr Kropotkin','Leemos el capítulo VII para conversar sobre las formas de cooperación que encontramos en una calle o en un oficio.','https://es.anarchistlibraries.net/library/piotr-kropotkin-el-apoyo-mutuo'],
@@ -22,7 +22,20 @@ function when(e){
 async function programData(){
  $('#cycle-description').textContent='Cargando encuentros…';
  try{
-  const res=await fetch(community+'/api/comunidad?catalogo=1',{credentials:'omit',referrerPolicy:'no-referrer'});
+  const catalog=origin=>fetch(origin+'/api/comunidad?catalogo=1',{credentials:'omit',referrerPolicy:'no-referrer'});
+  let res;
+  try{res=await catalog(community)}
+  catch(error){
+   // Solo la portada de GitHub Pages tiene un origen alterno para el catálogo.
+   const backup=root.dataset.fallback;
+   if(!community||!backup||backup===community)throw error;
+   res=await catalog(backup);
+   if(!res.ok)throw error;
+   for(const link of $$('a[href]')){
+    if(link.origin===community)link.href=backup+link.pathname+link.search+link.hash;
+   }
+   community=backup;account=backup+'/cuenta';
+  }
   if(!res.ok)throw Error();
   const {events,hosts}=await res.json();program=events;
   for(const e of program)sessions[e.id-1]=e;

@@ -124,6 +124,9 @@ h3{font-size:clamp(27px,2.6vw,50px)}
 .twocol p,.host p{margin-top:1em;max-width:49ch}
 .twocol span{display:block;color:var(--sub);font-weight:650;margin-top:1.2em}
 .shelf{background:var(--alt)}
+.assigned{display:grid;gap:.65rem;margin:1.3rem 0 .6rem;font-size:1rem}
+.assigned a{justify-self:start;text-decoration:underline;text-underline-offset:.2em;color:var(--button);font-weight:620}
+.assigned small{display:block;font-size:.93rem;font-weight:430;color:var(--sub);margin:.15rem 0 .4rem}
 .lead{max-width:55ch;margin-block:1em 2.2em}
 details{border-bottom:1px solid var(--stroke)}
 summary{display:flex;align-items:center;gap:1em;justify-content:space-between;padding:1.25em 0;list-style:none;font-weight:600;font-size:clamp(18px,1.52vw,28px);line-height:1.3}

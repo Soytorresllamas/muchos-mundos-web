@@ -165,13 +165,12 @@ function setTheme(val,keepPlace=false){
   history.replaceState(null,'',dest)
  }catch{}
  try{sessionStorage.setItem('mm-estilo',val)}catch{}
- document.title='Muchos Mundos · '+(val==='b'?'Imprenta vecinal':'Constelaciones');
  $$('[data-choose]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.choose===val));
  $('.cover').className='cover ts-'+(val==='d'?'threshold':'manifest');
  if(pos){
     const restore=()=>window.scrollBy({top:pos.getBoundingClientRect().top-fraction*pos.offsetHeight,behavior:'instant'});
     restore();document.fonts.ready.then(restore);
-    $('#announce').textContent=document.title;
+    $('#announce').textContent='Estilo seleccionado · '+$('#choose-'+val).getAttribute('aria-label');
   }
 }
 document.addEventListener('click',ev=>{

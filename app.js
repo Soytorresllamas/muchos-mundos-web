@@ -5,7 +5,7 @@ let community=root.dataset.community||'';
 let account=community+'/cuenta';
 const topicNames=['Solarpunk','Anarquismo','Budismo','Zapatismo','Apoyo mutuo'];
 let catalogBooks=[];
-const months=['La ciudad que cabe en una maceta','El cansancio de quien cuida','El derecho a decidir'];
+const months=['Los futuros que elegimos','El cansancio de quien cuida','El derecho a decidir'];
 const sessions=Object.create(null);
 let program=[],ready=false;
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -62,7 +62,7 @@ const storeName='muchos-mundos-agenda-v1';
 let persistent=true, saved=new Set();
 try{saved=new Set(JSON.parse(localStorage.getItem(storeName)||'[]').filter(n=>Number.isInteger(n)&&n>=0))}catch{persistent=false}
 const span=n=>sessions[n].minutes===120?'2 horas':sessions[n].minutes+' min';
-const pict=n=>'<div class="art-frame"><div class="print p'+(n%3)+'" aria-hidden="true"></div></div>';
+const pict=n=>'<div class="art-frame"><div class="print p'+(sessions[n].topic===3?3:n%3)+'" aria-hidden="true"></div></div>';
 const panel=$('#panel'),body=$('#panel-body');
 function stars(){
  let s=110;function rand(){s=(s*16807)%2147483647;return s/2147483647}
@@ -136,7 +136,7 @@ function showEvent(n){
  active=n;
  const reserve=e.available?'<a class="ts-button" href="'+account+'?evento='+e.id+'">Reservar lugar '+icon('arrow')+'</a>':'';
  const detail=e.available?(e.remaining===null?'Inscripción abierta.':e.remaining+' lugares disponibles.'):e.state==='cancelled'?'':e.remaining===0?'Cupo completo.':e.state==='planned'?'Estamos preparando esta sesión.':'Inscripciones cerradas.';
- show((n<3?pict(n):'')+'<h2 id="panel-title">'+esc(e.title)+'</h2><div class="modal-meta">'+esc(e.medium)+' · '+span(n)+' · Mes '+e.month+'</div><p>'+esc(e.description)+'</p><p><strong>'+when(e)+'</strong>'+(e.place?' · '+esc(e.place):'')+(e.facilitator?'<br>Facilita '+esc(e.facilitator):'')+'</p><p class="note">'+detail+' Guardar en mi agenda añade un favorito en este navegador.</p>'+reserve+' <button class="ts-button" id="remember"></button>'+eventBooks(e)+'<p role="status" class="note" id="confirmation"></p>',fromAgenda);
+ show((e.month===1||n<3?pict(n):'')+'<h2 id="panel-title">'+esc(e.title)+'</h2><div class="modal-meta">'+esc(e.medium)+' · '+span(n)+' · Mes '+e.month+'</div><p>'+esc(e.description)+'</p><p><strong>'+when(e)+'</strong>'+(e.place?' · '+esc(e.place):'')+(e.facilitator?'<br>Facilita '+esc(e.facilitator):'')+'</p><p class="note">'+detail+' Guardar en mi agenda añade un favorito en este navegador.</p>'+reserve+' <button class="ts-button" id="remember"></button>'+eventBooks(e)+'<p role="status" class="note" id="confirmation"></p>',fromAgenda);
  refreshSave();
 }
 function refreshSave(){

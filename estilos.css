@@ -173,7 +173,7 @@ dialog::backdrop{background:#030516ae;backdrop-filter:blur(4px)}
 #back{text-decoration:underline;text-underline-offset:4px}
 dialog h2,[data-theme=d] dialog h2{font-size:clamp(35px,3.15vw,52px);margin:.6em 0 .4em}
 dialog .print{max-width:100%;aspect-ratio:2.2;background-size:202% 298%}
-dialog .p0{background-position:0 12%}dialog .p1{background-position:100% 12%}dialog .p2{background-position:0 88%}
+dialog .p0{background-position:0 12%}dialog .p1{background-position:100% 12%}dialog .p2{background-position:0 88%}dialog .p3{background-position:100% 88%}
 dialog p{font-size:17px;margin:.85em 0}
 dialog .ts-button{margin-top:.8em;font-size:16px;gap:.75em}
 dialog .note{color:var(--sub);font-size:.92rem}
@@ -236,7 +236,7 @@ dialog .saved-item:hover{text-decoration:underline}
  .event .meta{font-size:12px;gap:.4rem;flex-wrap:wrap}
  .meta span+span:before{margin-right:.4rem}
  .event .print{aspect-ratio:1.16;background-size:261% 202%;background-position:9% 0}
- .event .p1{background-position:92% 0}.event .p2{background-position:9% 100%}
+ .event .p1{background-position:92% 0}.event .p2{background-position:9% 100%}.event .p3{background-position:92% 100%}
  .paired .art-frame{margin:0 1.5vw 1rem}
  .twocol{margin-top:2rem}
  .twocol article{padding-top:1.5rem}

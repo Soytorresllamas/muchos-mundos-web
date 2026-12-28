@@ -1,19 +1,24 @@
+import {nextMeeting,nextDate,shareMeeting,publicEventUrl} from './programa.js?v=4';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const icon=id=>'<svg aria-hidden="true" class="ico"><use href="#'+id+'"/></svg>';
 const root=document.documentElement;
 let community=root.dataset.community||'';
 let account=community+'/cuenta';
+// El catálogo del espejo puede cambiar de origen sin alterar los enlaces públicos.
+const eventOrigin=community?new URL($('link[rel="canonical"]').href).origin:location.origin;
 const topicNames=['Solarpunk','Anarquismo','Budismo','Zapatismo','Apoyo mutuo'];
 let catalogBooks=[];
 const months=['Los futuros que elegimos','El cansancio de quien cuida','El derecho a decidir'];
 const sessions=Object.create(null);
+$('.cycle-switch').innerHTML=months.map((theme,i)=>
+ '<button type="button" data-month="'+i+'" aria-pressed="'+(i===0)+'">'+theme+'</button>').join('');
 let program=[],ready=false;
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 function when(e){
  if(e.state==='cancelled')return 'Sesión cancelada';
- if(!e.start)return 'Fecha por confirmar';
+ if(!e.start)return 'En preparación';
  const day=new Date(e.start+'-06:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'America/Mexico_City'});
- return day+' · '+esc(e.start.slice(11,16))+' CDMX';
+ return day+' · '+esc(e.start.slice(11,16))+'\u00a0CDMX';
 }
 async function programData(){
  $('#cycle-description').textContent='Cargando encuentros…';
@@ -28,12 +33,21 @@ async function programData(){
    res=await catalog(backup);
    if(!res.ok)throw error;
    for(const link of $$('a[href]')){
-    if(link.origin===community)link.href=backup+link.pathname+link.search+link.hash;
+    if(link.origin===community&&!link.pathname.startsWith('/encuentros/'))link.href=backup+link.pathname+link.search+link.hash;
    }
    community=backup;account=backup+'/cuenta';
   }
   if(!res.ok)throw Error();
   const {events,hosts,readings}=await res.json();program=events;
+  const next=nextMeeting(program);
+  if(!choseMonth)month=(next?.month??1)-1;
+  const button=$('.next-date');
+  button.hidden=!next;
+  if(next){
+   button.dataset.see=next.id-1;
+   button.querySelector('span').textContent=nextDate(next.start);
+   button.setAttribute('aria-label',button.textContent.trim()+' · '+next.title);
+  }
   renderLibrary(readings);
   for(const e of program)sessions[e.id-1]=e;
   $('#anfitrion .host-list').innerHTML=hosts.map(h=>{
@@ -41,8 +55,7 @@ async function programData(){
    return '<article'+(portrait?' class="with-portrait"':'')+'>'+portrait+'<div><h3>'+esc(h.name)+'</h3><p>'+esc(h.bio)+'</p></div></article>'
   }).join('');
   $('#anfitrion').hidden=!hosts.length;
-  saved=new Set([...saved].filter(n=>sessions[n]));ready=true;updateList();
-  if(panel.open&&fromAgenda)viewAgenda();
+  ready=true;updateList();
  }catch{
   for(const list of $$('.topic-books'))list.innerHTML='<p>La biblioteca no está disponible. <button class="under" data-retry-books>Volver a intentar</button></p>';
   for(const retry of $$('[data-retry-books]'))retry.onclick=programData;
@@ -57,10 +70,7 @@ async function programData(){
   }
  }
 }
-let month=0,fromAgenda=false,active=null,opener=null,topMenu=$('#nav'),toggle=$('#hamburger');
-const storeName='muchos-mundos-agenda-v1';
-let persistent=true, saved=new Set();
-try{saved=new Set(JSON.parse(localStorage.getItem(storeName)||'[]').filter(n=>Number.isInteger(n)&&n>=0))}catch{persistent=false}
+let choseMonth=false,month=0,opener=null,topMenu=$('#nav'),toggle=$('#hamburger');
 const span=n=>sessions[n].minutes===120?'2 horas':sessions[n].minutes+' min';
 const pict=n=>'<div class="art-frame"><div class="print p'+(sessions[n].topic===3?3:n%3)+'" aria-hidden="true"></div></div>';
 const panel=$('#panel'),body=$('#panel-body');
@@ -103,51 +113,49 @@ function updateList(){
  $$('#encuentros [data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===month));
  if(!ready)return;
  const rows=program.filter(e=>e.month===month+1);
- $('#cycle-description').textContent=months[month]+(rows.some(e=>e.start)?' · Hora de Ciudad de México':' · Fechas por confirmar');
+ $('#cycle-description').textContent='Mes '+(month+1)+(rows.some(e=>e.start)?' · Hora de Ciudad de México':'');
  $('#program-list').innerHTML=rows.map(e=>{
  const n=e.id-1;
- return '<article class="event">'+(month===0?pict(n):'<span class="theme-word">'+esc(topicNames[e.topic])+'</span>')+'<div class="middle"><div class="meta"><span>'+esc(e.medium)+'</span><span>'+span(n)+'</span><span data-mark="'+n+'"></span></div><h3><button class="read" data-see="'+n+'" aria-haspopup="dialog">'+esc(e.title)+'</button></h3><p>'+esc(e.summary)+'</p>'+(e.start||e.state==='cancelled'?'<p class="date">'+when(e)+(e.available?' · Reservar lugar':'')+'</p>':'')+'</div>'+icon('diagonal')+'</article>'
+ return '<article class="event'+(e.available?' bookable':'')+'">'+(month===0?pict(n):'<span class="theme-word">'+esc(topicNames[e.topic])+'</span>')+'<div class="middle"><div class="meta"><span>'+esc(e.medium)+'</span><span>'+span(n)+'</span></div><h3><button class="read" data-see="'+n+'" aria-haspopup="dialog">'+esc(e.title)+'</button></h3><p>'+esc(e.summary)+'</p>'+'<p class="date">'+when(e)+(e.available?' <strong>Reservar lugar</strong>':e.start&&e.state!=='cancelled'?' · '+(e.remaining===0?'Cupo completo':'Inscripciones cerradas'):'')+'</p>'+'</div>'+icon('diagonal')+'</article>'
  }).join('')||'<p>Pronto publicaremos los encuentros de este mes.</p>';
- updateCount();
 }
-function updateCount(){
- $('#count').hidden=!saved.size;$('#count').textContent=saved.size;
- $$('[data-mark]').forEach(m=>{m.hidden=!saved.has(+m.dataset.mark);m.innerHTML=icon('save')})
-}
-function persist(){
- try{localStorage.setItem(storeName,JSON.stringify([...saved]));persistent=true}catch{persistent=false}
- updateCount()
-}
-function show(html,back=false){
- body.innerHTML=html;$('#back').hidden=!back;
+function show(html){
+ body.innerHTML=html;
  if(!panel.open){opener=document.activeElement;panel.showModal()}
  $('#dismiss').focus({preventScroll:true});panel.scrollTop=0;
 }
-function viewAgenda(){
- active=null;fromAgenda=true;
- const choices=[...saved].filter(n=>sessions[n]).sort((a,b)=>
-  (sessions[a].start||'9999-12-31T23:59').localeCompare(sessions[b].start||'9999-12-31T23:59')||a-b
- ).map(n=>'<button data-see="'+n+'" class="saved-item"><span>'+esc(sessions[n].title)+'<small>'+when(sessions[n])+'</small></span>'+icon('arrow')+'</button>').join('');
- const note=persistent?(community?'Guardados en este navegador para la portada de GitHub Pages.':'Guardados en este navegador.'):'Guardados hasta que cierres esta página.';
- show('<h2 id="panel-title">Mi agenda</h2>'+(saved.size?'<p>'+note+' Revisa tus reservas en <a class="under" href="'+account+'">Mi cuenta</a>.</p>'+choices:'<p>Aquí aparecerán los encuentros que guardes. Abre una ficha y elige «Guardar en mi agenda».</p>')+'<a class="ts-button" data-jump href="#encuentros">Ver encuentros '+icon('arrow')+'</a>');
-}
 function showEvent(n){
  const e=sessions[n];if(!e)return;
- active=n;
  const reserve=e.available?'<a class="ts-button" href="'+account+'?evento='+e.id+'">Reservar lugar '+icon('arrow')+'</a>':'';
- const detail=e.available?(e.remaining===null?'Inscripción abierta.':e.remaining+' lugares disponibles.'):e.state==='cancelled'?'':e.remaining===0?'Cupo completo.':e.state==='planned'?'Estamos preparando esta sesión.':'Inscripciones cerradas.';
- show((e.month===1||n<3?pict(n):'')+'<h2 id="panel-title">'+esc(e.title)+'</h2><div class="modal-meta">'+esc(e.medium)+' · '+span(n)+' · Mes '+e.month+'</div><p>'+esc(e.description)+'</p><p><strong>'+when(e)+'</strong>'+(e.place?' · '+esc(e.place):'')+(e.facilitator?'<br>Facilita '+esc(e.facilitator):'')+'</p><p class="note">'+detail+' Guardar en mi agenda añade un favorito en este navegador.</p>'+reserve+' <button class="ts-button" id="remember"></button>'+eventBooks(e)+'<p role="status" class="note" id="confirmation"></p>',fromAgenda);
- refreshSave();
+ const detail=e.available?(e.remaining===null?'Inscripción abierta.':e.remaining===1?'Queda un lugar.':e.remaining+' lugares disponibles.'):e.state==='cancelled'?'':e.remaining===0?'Cupo completo.':e.state==='planned'&&!e.start?'Fecha por confirmar.':'Inscripciones cerradas.';
+ const url=publicEventUrl(e,eventOrigin);
+ const notify=e.state==='planned'&&!e.start?'<a class="ts-button" href="'+esc(url)+'#aviso">Avísame cuando haya fecha</a>':'';
+ show('<h2 id="panel-title">'+esc(e.title)+'</h2>'+
+  '<p class="event-time"><strong>'+when(e)+'</strong><br>'+esc(e.medium)+(e.place?' · '+esc(e.place):'')+' · '+span(n)+'</p>'+
+  (detail?'<p class="note">'+esc(detail)+'</p>':'')+
+  '<div class="event-actions">'+(reserve||notify)+'<button class="share" type="button">Compartir</button></div>'+
+  '<p role="status" class="note" id="share-status"></p>'+
+  '<p>'+esc(e.description)+'</p>'+(e.facilitator?'<p><strong>Facilita</strong> '+esc(e.facilitator)+'</p>':'')+
+  eventBooks(e)+'<a class="under full-event" href="'+esc(url)+'">Ver página del encuentro '+icon('arrow')+'</a>');
+ const status=$('#share-status');
+ $('#panel .share').onclick=async()=>{
+  const result=await shareMeeting({title:e.title,url});
+  if(result!==url){status.textContent=result;return}
+  const address=document.createElement('span');
+  address.textContent=url;
+  status.replaceChildren('Copia este enlace: ',address);
+ };
 }
-function refreshSave(){
- const inList=saved.has(active);
- $('#remember').innerHTML=icon('save')+(inList?'Quitar de mi agenda':'Guardar en mi agenda');
- $('#remember').setAttribute('aria-pressed',inList);
-}
-const themePicker=$('.theme-tools'),compactHeader=matchMedia('(max-width: 500px)');
+const themePicker=$('.theme-tools'),compactHeader=matchMedia('(max-width: 760px)');
 function moveThemePicker(){
- if(compactHeader.matches)topMenu.append(themePicker);
- else document.querySelector('footer').after(themePicker);
+ menu(false);
+ if(compactHeader.matches){
+  toggle.after(topMenu);
+  topMenu.append(themePicker);
+ }else{
+  $('.account-nav').before(topMenu);
+  $('.site-head').after(themePicker);
+ }
 }
 compactHeader.addEventListener('change',moveThemePicker);
 moveThemePicker();
@@ -177,19 +185,20 @@ document.addEventListener('click',ev=>{
  const el=ev.target.closest('a,button');
  if(!ev.target.closest('#hamburger')&&topMenu.classList.contains('open'))menu(false);
  if(!el)return;
- if(el===toggle){menu(!topMenu.classList.contains('open'));return}
- const d=el.dataset;
- if(d.choose)setTheme(d.choose,true);
- if('month' in d){month=+d.month;updateList()}
- if(el.id==='agenda'||el.id==='back')viewAgenda();
- if('see' in d){fromAgenda=panel.open;showEvent(+d.see)}
- if(el.id==='remember'){
-  const add=!saved.has(active);
-  if(add)saved.add(active);else saved.delete(active);
-  persist();refreshSave();
-  $('#confirmation').textContent=add?(persistent?'Guardado en este navegador.':'Guardado hasta que cierres la página.'):'El encuentro se quitó de tu agenda.'
+ if(el===toggle){
+  const open=!topMenu.classList.contains('open');
+  menu(open);
+  if(open)topMenu.querySelector('a').focus({preventScroll:true});
+  return;
  }
- if(el.id==='dismiss'||'jump' in d)panel.close();
+ const d=el.dataset;
+ if(d.choose){
+  setTheme(d.choose,true);
+  if(compactHeader.matches)toggle.focus({preventScroll:true});
+ }
+ if('month' in d){choseMonth=true;month=+d.month;updateList()}
+ if('see' in d)showEvent(+d.see);
+ if(el.id==='dismiss')panel.close();
  if('topic' in d){
   const t=$('#tema-'+d.topic);
   if(panel.open)panel.close();
@@ -200,40 +209,7 @@ panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundin
 panel.addEventListener('close',()=>{if(opener&&opener.isConnected&&document.activeElement===document.body)opener.focus({preventScroll:true})});
 document.addEventListener('keydown',ev=>{
  if(ev.key==='Escape'&&topMenu.classList.contains('open')){menu(false);toggle.focus()}
- if(!document.querySelector('dialog[open]')&&!ev.altKey&&!ev.metaKey&&!ev.ctrlKey&&['b','d'].includes(ev.key.toLowerCase())&&!root.hasAttribute('data-clean'))setTheme(ev.key.toLowerCase(),true);
 });
-document.addEventListener('focusin',e=>{if(!e.target.closest('.site-head'))menu(false)});
-window.addEventListener('storage',ev=>{if(ev.key===storeName){try{saved=new Set(JSON.parse(ev.newValue||'[]').filter(n=>Number.isInteger(n)&&sessions[n]));updateCount();if(panel.open){if(active===null)viewAgenda();else refreshSave()}}catch{}}});
+document.addEventListener('focusin',e=>{if(topMenu.classList.contains('open')&&!topMenu.contains(e.target)&&e.target!==toggle)menu(false)});
 stars();topics();programData();setTheme(root.dataset.theme);
 if(/^#tema-[0-4]$/.test(location.hash))$(location.hash).open=true;
-
-;// The type comparison is opt-in via ?tipo=archivo, ?tipo=oswald or ?tipo=fraunces.
-(() => {
- const group=document.createElement('aside');
- const choices={archivo:'Archivo Black',oswald:'Oswald',fraunces:'Fraunces'};
- group.className='type-tools';group.setAttribute('aria-label','Comparar tipografías de Imprenta vecinal');
- group.innerHTML=Object.entries(choices).map(([k,v])=>'<button data-face="'+k+'">'+v+'</button>').join('')+'<button class="hide-type" aria-label="Cerrar comparador"><svg class="ico"><use href="#cross"/></svg></button>';
- document.body.append(group);
- group.hidden=!new URLSearchParams(location.search).has('tipo');
- const mark=()=>group.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===root.dataset.tipo));
- mark();
- function selectType(face){
-  const anchor=[...document.querySelectorAll('main h2,.event,.readings details,main section,footer')].filter(e=>e.getBoundingClientRect().bottom>0).sort((a,b)=>Math.abs(a.getBoundingClientRect().top)-Math.abs(b.getBoundingClientRect().top))[0];
-  const y=anchor?.getBoundingClientRect().top;
-  root.dataset.tipo=face;mark();
-  const url=new URL(location.href);url.searchParams.set('tipo',face);url.searchParams.set('estilo','b');
-  try{sessionStorage.setItem('mm-tipo',face);history.replaceState(null,'',url)}catch{}
-  const restore=()=>{if(anchor&&scrollY>5)window.scrollBy({top:anchor.getBoundingClientRect().top-y,behavior:'instant'})};
-  restore();document.fonts.ready.then(restore);
-  $('#announce').textContent='Tipografía de títulos · '+choices[face];
- }
- group.addEventListener('click',event=>{
-  const button=event.target.closest('button');if(!button)return;
-  if(button.dataset.face)selectType(button.dataset.face);
-  else group.hidden=true;
- });
- document.addEventListener('keydown',ev=>{
-  if(ev.altKey||ev.metaKey||ev.ctrlKey||document.querySelector('dialog[open]')||root.hasAttribute('data-clean')||root.dataset.theme!=='b')return;
-  if(ev.key.toLowerCase()==='t'){group.hidden=!group.hidden;if(!group.hidden)group.querySelector('[aria-pressed=true]').focus()}
- });
-})();

@@ -4,11 +4,31 @@ const root=document.documentElement;
 let community=root.dataset.community||'';
 let account=community+'/cuenta';
 const books=[
- ['Solarpunk','Un manifiesto solarpunk','ReDes','Imaginar un barrio donde la tecnología, el cuidado de la naturaleza y la vida en común se piensan juntos.','https://re-des.org/un-manifiesto-solarpunk-espanol/'],
- ['Anarquismo','El apoyo mutuo','Piotr Kropotkin','Leemos el capítulo VII para conversar sobre las formas de cooperación que encontramos en una calle o en un oficio.','https://es.anarchistlibraries.net/library/piotr-kropotkin-el-apoyo-mutuo'],
- ['Budismo','Cómo escuchar en plena conciencia','Thich Nhat Hanh · Plum Village','Un ejercicio para escuchar a otra persona y reconocer el impulso de responder mientras todavía está hablando.','https://plumvillage.org/es/articles-es/como-escuchar-en-plena-conciencia'],
- ['Zapatismo','La nueva estructura de la autonomía zapatista','EZLN','Un texto de 2023 sobre la manera en que las comunidades zapatistas describen su propia organización en Chiapas.','https://enlacezapatista.ezln.org.mx/2023/11/12/novena-parte-la-nueva-estructura-de-la-autonomia-zapatista/'],
- ['Apoyo mutuo','La huerta distribuida','Vecinas y vecinos de Santa María la Ribera · Casa Gallina','En la Ciudad de México, un grupo de vecinos compartió semillas y cuidados desde sus propias casas. Para empezar, sugerimos las páginas 10 y 11.','https://casagallina.org.mx/publicacion/la-huerta-distribuida-experiencias-de-agricultura-urbana-compartida/13/download']
+ {topic:"Solarpunk",readings:[
+  {title:"Un manifiesto solarpunk",by:"ReDes",description:"Imaginar un barrio donde la tecnología, el cuidado de la naturaleza y la vida en común se piensan juntos.",url:"https://re-des.org/un-manifiesto-solarpunk-espanol/"},
+  {title:"Solarpunk, el nuevo futuro verde",by:"Brandon Aquiles López Batalla · UNAM",description:"Del cine a las azoteas verdes, un recorrido por las imágenes del futuro que aprendimos a imaginar.",url:"https://unamglobal.unam.mx/global_revista/solarpunk-el-nuevo-futuro-verde/"},
+  {title:"Frenar la distopía",by:"Sam Holleran · Ecología Política",description:"Un libro para colorear sobre energía sirve de punto de partida para pensar cómo dibujar un futuro habitable.",url:"https://www.ecologiapolitica.info/frenar-la-distopia-diseno-especulativo-solarpunk-y-herramientas-visuales-para-proponer-futuros-positivos/"}
+ ]},
+ {topic:"Anarquismo",readings:[
+  {title:"El apoyo mutuo",by:"Piotr Kropotkin",description:"Leemos el capítulo VII para conversar sobre las formas de cooperación que encontramos en una calle o en un oficio.",url:"https://es.anarchistlibraries.net/library/piotr-kropotkin-el-apoyo-mutuo"},
+  {title:"Los utopistas",by:"Ricardo Flores Magón",description:"Un alegato en favor de quienes se atreven a imaginar lo que en su época parece imposible.",url:"https://es.anarchistlibraries.net/library/ricardo-flores-magon-antologia#toc21"},
+  {title:"Anarquismo: lo que realmente significa",by:"Emma Goldman",description:"Goldman examina los prejuicios sobre el anarquismo y explora cómo convivir sin renunciar a la libertad individual.",url:"https://es.anarchistlibraries.net/library/emma-goldman-anarquismo-lo-que-realmente-significa"}
+ ]},
+ {topic:"Budismo",readings:[
+  {title:"Cómo escuchar en plena conciencia",by:"Thich Nhat Hanh · Plum Village",description:"Un ejercicio para escuchar a otra persona y reconocer el impulso de responder mientras todavía está hablando.",url:"https://plumvillage.org/es/articles-es/como-escuchar-en-plena-conciencia"},
+  {title:"El arte de vivir con plena consciencia",by:"Plum Village",description:"El apartado sobre meditación caminando propone coordinar el paso y la respiración en un trayecto cotidiano.",url:"https://plumvillage.org/es/mindfulness-practice"},
+  {title:"Los catorce entrenamientos de la plena consciencia",by:"Orden del Interser · Plum Village",description:"Los dos primeros invitan a escuchar otras perspectivas y a reconocer cuándo nos aferramos a una idea.",url:"https://plumvillage.org/es/the-14-mindfulness-trainings"}
+ ]},
+ {topic:"Zapatismo",readings:[
+  {title:"La nueva estructura de la autonomía zapatista",by:"EZLN",description:"Un texto de 2023 sobre la manera en que las comunidades zapatistas describen su propia organización en Chiapas.",url:"https://enlacezapatista.ezln.org.mx/2023/11/12/novena-parte-la-nueva-estructura-de-la-autonomia-zapatista/"},
+  {title:"La historia de los colores",by:"Subcomandante Insurgente Marcos",description:"El viejo Antonio cuenta cómo una guacamaya llegó a llevar tantos colores en sus plumas. Un relato para leer en voz alta.",url:"https://enlacezapatista.ezln.org.mx/1994/10/27/la-historia-de-los-colores/"},
+  {title:"Cuarta Declaración de la Selva Lacandona",by:"EZLN",description:"En esta declaración de 1996 aparece la frase que inspira el nombre de Muchos Mundos.",url:"https://enlacezapatista.ezln.org.mx/1996/01/01/cuarta-declaracion-de-la-selva-lacandona/"}
+ ]},
+ {topic:"Apoyo mutuo",readings:[
+  {title:"La huerta distribuida",by:"Vecinas y vecinos de Santa María la Ribera · Casa Gallina",description:"En la Ciudad de México, un grupo de vecinos compartió semillas y cuidados desde sus propias casas. Para empezar, sugerimos las páginas 10 y 11.",url:"https://casagallina.org.mx/publicacion/la-huerta-distribuida-experiencias-de-agricultura-urbana-compartida/13/download",pdf:true},
+  {title:"El tequio y la mano vuelta",by:"Los pueblos indígenas de México · UNAM",description:"La lectura 24 explora distintas formas de trabajo comunitario en México y cómo se reparten las responsabilidades.",url:"https://www.nacionmulticultural.unam.mx/100preguntas/pregunta.php?num_pre=24"},
+  {title:"Guía para montar un rincón de intercambio vecinal",by:"Grupo Tangente y Asociación Vecinal Palomeras Bajas",description:"Una guía para compartir objetos, tiempo y habilidades entre quienes viven en el mismo edificio.",url:"https://tangente.coop/wp-content/uploads/2025/10/Manual-para-Montar-un-Rincon-del-Intercambio-Vecinal.pdf",pdf:true}
+ ]}
 ];
 const months=['La ciudad que cabe en una maceta','El cansancio de quien cuida','El derecho a decidir'];
 const sessions=Object.create(null);
@@ -78,11 +98,16 @@ function stars(){
 }
 function topics(){
  const separator='<svg class="b-only" aria-hidden="true" viewBox="0 0 34 34"><use href="#flower"/></svg><svg class="d-only" aria-hidden="true" viewBox="0 0 36 36"><use href="#twinkle"/></svg>';
- $('#temas').innerHTML=books.map((r,i)=>'<a href="#tema-'+i+'" data-topic="'+i+'">'+r[0]+'</a>').join(separator);
+ $('#temas').innerHTML=books.map((r,i)=>'<a href="#tema-'+i+'" data-topic="'+i+'">'+esc(r.topic)+'</a>').join(separator);
  const third=$$('#temas a')[2];
  third.nextElementSibling.classList.add('hide-phone');third.nextElementSibling.nextElementSibling.classList.add('hide-phone');
  third.insertAdjacentHTML('afterend','<span class="break"></span>');
- $('#reading-list').innerHTML=books.map((b,n)=>'<details id="tema-'+n+'"><summary>'+b[0]+'</summary><p><strong>'+b[1]+'</strong> · '+b[2]+'</p><p>'+b[3]+'</p><a class="under" href="'+b[4]+'" target="_blank" rel="noopener noreferrer">Abrir lectura'+(n===4?' en PDF':'')+icon('diagonal')+'</a></details>').join('');
+ $('#reading-list').innerHTML=books.map(({topic,readings},n)=>`<details id="tema-${n}">
+  <summary>${esc(topic)}</summary>
+  <ul class="reading-set">${readings.map(({title,by,description,url,pdf})=>`<li>
+   <h3>${esc(title)}</h3><p class="byline">${esc(by)}</p><p>${esc(description)}</p>
+   <a class="under" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir lectura${pdf?' en PDF':''} · ${esc(title)}">Abrir lectura${pdf?' en PDF':''}${icon('diagonal')}</a>
+  </li>`).join('')}</ul></details>`).join('');
 }
 function updateList(){
  $$('#encuentros [data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===month));
@@ -91,7 +116,7 @@ function updateList(){
  $('#cycle-description').textContent=months[month]+(rows.some(e=>e.start)?' · Hora de Ciudad de México':' · Fechas por confirmar');
  $('#program-list').innerHTML=rows.map(e=>{
  const n=e.id-1;
- return '<article class="event">'+(month===0?pict(n):'<span class="theme-word">'+books[e.topic][0]+'</span>')+'<div class="middle"><div class="meta"><span>'+esc(e.medium)+'</span><span>'+span(n)+'</span><span data-mark="'+n+'"></span></div><h3><button class="read" data-see="'+n+'" aria-haspopup="dialog">'+esc(e.title)+'</button></h3><p>'+esc(e.summary)+'</p>'+(e.start||e.state==='cancelled'?'<p class="date">'+when(e)+(e.available?' · Reservar lugar':'')+'</p>':'')+'</div>'+icon('diagonal')+'</article>'
+ return '<article class="event">'+(month===0?pict(n):'<span class="theme-word">'+esc(books[e.topic].topic)+'</span>')+'<div class="middle"><div class="meta"><span>'+esc(e.medium)+'</span><span>'+span(n)+'</span><span data-mark="'+n+'"></span></div><h3><button class="read" data-see="'+n+'" aria-haspopup="dialog">'+esc(e.title)+'</button></h3><p>'+esc(e.summary)+'</p>'+(e.start||e.state==='cancelled'?'<p class="date">'+when(e)+(e.available?' · Reservar lugar':'')+'</p>':'')+'</div>'+icon('diagonal')+'</article>'
  }).join('')||'<p>Pronto publicaremos los encuentros de este mes.</p>';
  updateCount();
 }
@@ -121,7 +146,7 @@ function showEvent(n){
  active=n;
  const reserve=e.available?'<a class="ts-button" href="'+account+'?evento='+e.id+'">Reservar lugar '+icon('arrow')+'</a>':'';
  const detail=e.available?(e.remaining===null?'Inscripción abierta.':e.remaining+' lugares disponibles.'):e.state==='cancelled'?'':e.remaining===0?'Cupo completo.':e.state==='planned'?'Estamos preparando esta sesión.':'Inscripciones cerradas.';
- show((n<3?pict(n):'')+'<h2 id="panel-title">'+esc(e.title)+'</h2><div class="modal-meta">'+esc(e.medium)+' · '+span(n)+' · Mes '+e.month+'</div><p>'+esc(e.description)+'</p><p><strong>'+when(e)+'</strong>'+(e.place?' · '+esc(e.place):'')+(e.facilitator?'<br>Facilita '+esc(e.facilitator):'')+'</p><p class="note">'+detail+' Guardar en mi agenda añade un favorito en este navegador.</p>'+reserve+' <button class="ts-button" id="remember"></button><br><a href="#tema-'+e.topic+'" class="under" data-topic="'+e.topic+'">Lectura relacionada '+icon('down')+'</a><p role="status" class="note" id="confirmation"></p>',fromAgenda);
+ show((n<3?pict(n):'')+'<h2 id="panel-title">'+esc(e.title)+'</h2><div class="modal-meta">'+esc(e.medium)+' · '+span(n)+' · Mes '+e.month+'</div><p>'+esc(e.description)+'</p><p><strong>'+when(e)+'</strong>'+(e.place?' · '+esc(e.place):'')+(e.facilitator?'<br>Facilita '+esc(e.facilitator):'')+'</p><p class="note">'+detail+' Guardar en mi agenda añade un favorito en este navegador.</p>'+reserve+' <button class="ts-button" id="remember"></button><br><a href="#tema-'+e.topic+'" class="under" data-topic="'+e.topic+'">Lecturas relacionadas '+icon('down')+'</a><p role="status" class="note" id="confirmation"></p>',fromAgenda);
  refreshSave();
 }
 function refreshSave(){

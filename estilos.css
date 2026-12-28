@@ -133,7 +133,17 @@ details[open] summary:after{content:"−"}
 details p{max-width:60ch;padding-bottom:1.2em}
 .readings summary{padding-block:.84em;font:var(--weight) clamp(30px,3vw,64px)/1.1 var(--head);color:var(--headline);letter-spacing:var(--tracking)}
 .readings summary:after{font-size:2rem;width:1.5rem}
-.readings .under{margin-top:0;margin-bottom:1.8em}
+.reading-set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.5rem,3.4vw,4rem);padding:.3rem 0 2rem;margin:0;list-style:none}
+.reading-set li{display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere;min-width:0}
+.reading-set h3{font-size:clamp(1.3rem,1.65vw,2rem);line-height:1.15;text-wrap:balance}
+.reading-set p{font-size:clamp(1rem,1.14vw,1.32rem);line-height:1.5;padding:0 0 .9em;text-wrap:pretty}
+.reading-set .byline{margin-top:.5rem;font-size:clamp(.95rem,1.03vw,1.15rem);font-weight:600;color:var(--sub)}
+.reading-set .under{margin-top:auto;min-height:44px}
+@media(max-width:850px){
+ .reading-set{grid-template-columns:1fr;gap:1.1rem;padding-bottom:1rem}
+ .reading-set li+li{padding-top:1.35rem;border-top:1px solid var(--stroke)}
+ .reading-set p{padding-bottom:.6rem}
+}
 .host,.guide{display:grid;grid-template-columns:45% 1fr;gap:6%}
 .host h2,.guide h2{max-width:11ch}
 .origin{background:var(--ribbon);text-align:center;padding-block:7vw;color:var(--on-ribbon)}
